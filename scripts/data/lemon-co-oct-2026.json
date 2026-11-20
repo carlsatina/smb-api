@@ -692,7 +692,7 @@
     },
     {
       "name": "Watermelon Sour Regular",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Regular",
       "variant": null,
       "sku": "LEM-WATERMELON-SOUR-REGULAR",
@@ -728,7 +728,7 @@
     },
     {
       "name": "Blue Lemonade Regular",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Regular",
       "variant": null,
       "sku": "LEM-BLUE-LEMONADE-REGULAR",
@@ -764,7 +764,7 @@
     },
     {
       "name": "Guyabano Regular",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Regular",
       "variant": null,
       "sku": "LEM-GUYABANO-REGULAR",
@@ -800,7 +800,7 @@
     },
     {
       "name": "Mango Pineapple Regular",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Regular",
       "variant": null,
       "sku": "LEM-MANGO-PINEAPPLE-REGULAR",
@@ -836,7 +836,7 @@
     },
     {
       "name": "Monster Lemonade Regular",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Regular",
       "variant": null,
       "sku": "LEM-MONSTER-LEMONAD-REGULAR",
@@ -872,7 +872,7 @@
     },
     {
       "name": "Orange Lemonade Regular",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Regular",
       "variant": null,
       "sku": "LEM-ORANGE-LEMONADE-REGULAR",
@@ -908,7 +908,7 @@
     },
     {
       "name": "Dragonfruit Lemonade Regular",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Regular",
       "variant": null,
       "sku": "LEM-DRAGONFRUIT-LEM-REGULAR",
@@ -944,7 +944,7 @@
     },
     {
       "name": "Dragonfruit Shake Regular",
-      "category": "Frosty Lemonade Shakes",
+      "category": "Campaign Products",
       "size": "Regular",
       "variant": null,
       "sku": "LEM-DRAGONFRUIT-SHA-REGULAR",
@@ -1462,7 +1462,7 @@
     },
     {
       "name": "Watermelon Sour Supreme",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Supreme",
       "variant": null,
       "sku": "LEM-WATERMELON-SOUR-SUPREME",
@@ -1498,7 +1498,7 @@
     },
     {
       "name": "Blue Lemonade Supreme",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Supreme",
       "variant": null,
       "sku": "LEM-BLUE-LEMONADE-SUPREME",
@@ -1534,7 +1534,7 @@
     },
     {
       "name": "Guyabano Supreme",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Supreme",
       "variant": null,
       "sku": "LEM-GUYABANO-SUPREME",
@@ -1678,7 +1678,7 @@
     },
     {
       "name": "Monster Lemonade Supreme",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Supreme",
       "variant": null,
       "sku": "LEM-MONSTER-LEMONAD-SUPREME",
@@ -1750,7 +1750,7 @@
     },
     {
       "name": "Dragonfruit Lemonade Supreme",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Supreme",
       "variant": null,
       "sku": "LEM-DRAGONFRUIT-LEM-SUPREME",
@@ -1786,7 +1786,7 @@
     },
     {
       "name": "Dragonfruit Shake Supreme",
-      "category": "Frosty Lemonade Shakes",
+      "category": "Campaign Products",
       "size": "Supreme",
       "variant": null,
       "sku": "LEM-DRAGONFRUIT-SHA-SUPREME",
@@ -2264,7 +2264,7 @@
     },
     {
       "name": "Watermelon Sour Supreme XL",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Supreme XL",
       "variant": null,
       "sku": "LEM-WATERMELON-SOUR-SUPREMEXL",
@@ -2752,7 +2752,7 @@
     },
     {
       "name": "Guyabano Grande",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Grande",
       "variant": null,
       "sku": "LEM-GUYABANO-GRANDE",
@@ -2788,7 +2788,7 @@
     },
     {
       "name": "Dragonfruit Lemonade Grande",
-      "category": "Signature Refreshers",
+      "category": "Campaign Products",
       "size": "Grande",
       "variant": null,
       "sku": "LEM-DRAGONFRUIT-LEM-GRANDE",
@@ -2824,7 +2824,7 @@
     },
     {
       "name": "Dragonfruit Shake Grande",
-      "category": "Frosty Lemonade Shakes",
+      "category": "Campaign Products",
       "size": "Grande",
       "variant": null,
       "sku": "LEM-DRAGONFRUIT-SHA-GRANDE",
@@ -2900,7 +2900,7 @@
     },
     {
       "name": "Strawberry Lush Grande",
-      "category": "Frosty Lemonade Shakes",
+      "category": "Campaign Products",
       "size": "Grande",
       "variant": null,
       "sku": "LEM-STRAWBERRY-LUSH-GRANDE",

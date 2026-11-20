@@ -556,7 +556,18 @@ const mapSaleSummary = (
     sale: Prisma.SaleGetPayload<{
         include: {
             cashier: { select: { id: true; fullName: true; email: true } };
-            items: { select: { id: true; nameSnapshot: true; qty: true; saleDiscountId: true } };
+            items: {
+                select: {
+                    id: true;
+                    nameSnapshot: true;
+                    qty: true;
+                    unitPrice: true;
+                    discount: true;
+                    tax: true;
+                    total: true;
+                    saleDiscountId: true;
+                };
+            };
             discounts: {
                 select: {
                     id: true;
@@ -606,6 +617,10 @@ const mapSaleSummary = (
         id: item.id,
         name: item.nameSnapshot,
         qty: normalizeDecimal(item.qty),
+        unitPrice: normalizeDecimal(item.unitPrice),
+        discount: normalizeDecimal(item.discount),
+        tax: normalizeDecimal(item.tax),
+        total: normalizeDecimal(item.total),
         discountRef: item.saleDiscountId ?? undefined,
     })),
 });
@@ -1700,12 +1715,18 @@ export const saleService = {
         rawRows: Array<{
             saleId: string;
             date: string;
+            status?: string;
             paymentMode: string;
+            channel?: string;
+            orderType?: string;
             staff: string;
             seniorDiscount: number;
+            saleTax?: number;
             productName: string;
             qty: number;
             unitPrice: number;
+            lineDiscount?: number;
+            lineTax?: number;
             lineTotal: number;
         }>
     ) => {
@@ -1719,6 +1740,15 @@ export const saleService = {
             paymaya: PaymentMethod.MAYA,
             transfer: PaymentMethod.TRANSFER,
             'bank transfer': PaymentMethod.TRANSFER,
+        };
+
+        const ORDER_TYPE_MAP: Record<string, OrderType> = {
+            dine_in: OrderType.DINE_IN,
+            'dine in': OrderType.DINE_IN,
+            dinein: OrderType.DINE_IN,
+            takeout: OrderType.TAKEOUT,
+            'take out': OrderType.TAKEOUT,
+            take_out: OrderType.TAKEOUT,
         };
 
         const store = await prisma.store.findFirst({
@@ -1751,10 +1781,22 @@ export const saleService = {
 
         type ImportGroup = {
             date: Date;
+            status: SaleStatus;
             paymentMethod: PaymentMethod;
+            channel: string | null;
+            orderType: OrderType;
             cashierId: string;
             discount: number;
-            items: { productId: string; name: string; qty: number; unitPrice: number; lineTotal: number }[];
+            tax: number;
+            items: {
+                productId: string;
+                name: string;
+                qty: number;
+                unitPrice: number;
+                discount: number;
+                tax: number;
+                lineTotal: number;
+            }[];
         };
 
         const groups = new Map<string, ImportGroup>();
@@ -1784,11 +1826,21 @@ export const saleService = {
                 const paymentMethod = PAYMENT_MODE_MAP[row.paymentMode.toLowerCase().trim()] ?? PaymentMethod.OTHER;
                 const parsedDate = parseImportDate(row.date, timeZone);
                 const cashierId = (row.staff ? cashierByName.get(row.staff.toLowerCase().trim()) : undefined) ?? importerId;
+                const rawChannel = row.channel?.trim() ?? '';
+                const channel = rawChannel && rawChannel.toLowerCase() !== 'walk-in' ? rawChannel : null;
+                const rawOrderType = row.orderType?.toLowerCase().trim() ?? '';
+                const orderType = ORDER_TYPE_MAP[rawOrderType] ?? (channel ? OrderType.TAKEOUT : OrderType.DINE_IN);
+                const rawStatus = row.status?.toUpperCase().trim() ?? '';
+                const status = rawStatus === SaleStatus.VOIDED ? SaleStatus.VOIDED : SaleStatus.FINALIZED;
                 groups.set(saleId, {
                     date: parsedDate ?? new Date(),
+                    status,
                     paymentMethod,
+                    channel,
+                    orderType,
                     cashierId,
                     discount: row.seniorDiscount ?? 0,
+                    tax: row.saleTax ?? 0,
                     items: [],
                 });
             }
@@ -1798,6 +1850,8 @@ export const saleService = {
                 name: product.name,
                 qty: row.qty,
                 unitPrice: row.unitPrice,
+                discount: row.lineDiscount ?? 0,
+                tax: row.lineTax ?? 0,
                 lineTotal: row.lineTotal,
             });
         }
@@ -1824,22 +1878,28 @@ export const saleService = {
                     for (const [, sale] of chunk) {
                         const id = randomUUID();
                         const subtotal = roundMoney(sale.items.reduce((sum, i) => sum + roundMoney(i.qty * i.unitPrice), 0));
-                        const discount = roundMoney(sale.discount);
+                        const lineDiscountSum = roundMoney(sale.items.reduce((sum, i) => sum + roundMoney(i.discount), 0));
+                        const discount = roundMoney(sale.discount > 0 ? sale.discount : lineDiscountSum);
+                        const lineTaxSum = roundMoney(sale.items.reduce((sum, i) => sum + roundMoney(i.tax), 0));
+                        const tax = roundMoney(sale.tax > 0 ? sale.tax : lineTaxSum);
                         const total = roundMoney(subtotal - discount);
 
                         saleBatch.push({
                             id,
                             storeId,
                             cashierId: sale.cashierId,
-                            status: SaleStatus.FINALIZED,
+                            status: sale.status,
                             receiptNumber: nextReceipt++,
                             subtotal: new Prisma.Decimal(subtotal),
                             discount: new Prisma.Decimal(discount),
-                            tax: new Prisma.Decimal(0),
+                            tax: new Prisma.Decimal(tax),
                             total: new Prisma.Decimal(total),
                             paymentMethod: sale.paymentMethod,
+                            orderType: sale.orderType,
+                            channel: sale.channel,
                             createdAt: sale.date,
                             finalizedAt: sale.date,
+                            voidedAt: sale.status === SaleStatus.VOIDED ? sale.date : null,
                         });
 
                         for (const item of sale.items) {
@@ -1849,8 +1909,8 @@ export const saleService = {
                                 nameSnapshot: item.name,
                                 qty: new Prisma.Decimal(item.qty),
                                 unitPrice: new Prisma.Decimal(roundMoney(item.unitPrice)),
-                                discount: new Prisma.Decimal(0),
-                                tax: new Prisma.Decimal(0),
+                                discount: new Prisma.Decimal(roundMoney(item.discount)),
+                                tax: new Prisma.Decimal(roundMoney(item.tax)),
                                 total: new Prisma.Decimal(roundMoney(item.lineTotal)),
                             });
                         }
