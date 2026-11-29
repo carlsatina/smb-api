@@ -49,7 +49,14 @@ export const PERMISSIONS = [
         label: 'Manage products & stock',
         description:
             'Add and edit products, ingredients, recipes and suppliers; adjust and transfer stock; create and receive purchase orders.',
-        implies: ['inventory.view'],
+        implies: ['inventory.view', 'inventory.count'],
+    },
+    {
+        key: 'inventory.count',
+        group: 'Inventory',
+        label: 'Count stock',
+        description:
+            'Enter end-of-day counts on Daily Stock. Counts never change stock, and without "Manage products & stock" the expected figures stay hidden.',
     },
     {
         key: 'reports.view',
@@ -114,14 +121,15 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<EditableRole, PermissionKey[]> = {
         'discounts.viewHolders',
         'inventory.view',
         'inventory.manage',
+        'inventory.count',
         'reports.view',
         'ai.use',
         'expenses.manage',
         'schedule.manage',
         'store.manage',
     ],
-    INVENTORY_MANAGER: ['inventory.view', 'inventory.manage', 'reports.view', 'expenses.manage'],
-    CASHIER: ['pos.use', 'expenses.manage'],
+    INVENTORY_MANAGER: ['inventory.view', 'inventory.manage', 'inventory.count', 'reports.view', 'expenses.manage'],
+    CASHIER: ['pos.use', 'expenses.manage', 'inventory.count'],
     VIEWER: ['inventory.view', 'reports.view'],
 };
 

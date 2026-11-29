@@ -27,6 +27,7 @@ const toStoreDto = (store: Store) => {
     return {
         ...rest,
         lowStockThreshold: Number(store.lowStockThreshold ?? 0),
+        countVariancePct: Number(store.countVariancePct ?? 5),
         defaultTaxRate: Number(store.defaultTaxRate ?? 0),
         defaultDiscount: Number(store.defaultDiscount ?? 0),
         subcategoryOptions: parseSubcategoryOptions(store.subcategoryOptions),
@@ -68,6 +69,7 @@ type UpdateStoreInput = {
     paymentMethods?: string[];
     salesChannels?: Array<Omit<SalesChannel, 'key'> & { key?: string | null }>;
     supplyCostBasis?: SupplyCostBasis;
+    countVariancePct?: number;
 };
 
 const normalizeOptions = (options: string[] | undefined, fallback: string[]) => {
@@ -138,6 +140,7 @@ export const storeService = {
                 salesChannels: parseSalesChannels(membership.store.salesChannels),
                 expenseCategoryOptions: membership.store.expenseCategoryOptions,
                 supplyCostBasis: membership.store.supplyCostBasis,
+                countVariancePct: Number(membership.store.countVariancePct ?? 5),
                 defaultTaxRate: Number(membership.store.defaultTaxRate ?? 0),
                 defaultDiscount: Number(membership.store.defaultDiscount ?? 0),
                 cashierSalesHistoryLimit: membership.store.cashierSalesHistoryLimit ?? null,
@@ -257,6 +260,9 @@ export const storeService = {
         }
         if (input.lowStockThreshold !== undefined) {
             data.lowStockThreshold = input.lowStockThreshold;
+        }
+        if (input.countVariancePct !== undefined) {
+            data.countVariancePct = input.countVariancePct;
         }
         if (input.unitOptions !== undefined) {
             data.unitOptions = normalizeOptions(input.unitOptions, DEFAULT_UNIT_OPTIONS);

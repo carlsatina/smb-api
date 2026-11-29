@@ -16,6 +16,19 @@ const optionalNumber = z.preprocess(
     z.number().nonnegative().nullable()
 ).optional();
 
+const optionalPct = z.preprocess(
+    (value) => {
+        if (value === null || value === undefined || value === '') {
+            return null;
+        }
+        if (typeof value === 'string') {
+            return Number(value);
+        }
+        return value;
+    },
+    z.number().min(0).max(100).nullable()
+).optional();
+
 const recipeLinesSchema = z.array(recipeLineSchema);
 
 // Explicit per-channel prices that don't follow the channel markup, keyed by channel: { GRAB: 115 }.
@@ -38,6 +51,8 @@ export const productCreateSchema = z.object({
     unavailableChannels: z.array(z.string().min(1).max(30)).max(10).optional(),
     active: z.boolean().optional(),
     lowStockThreshold: optionalNumber,
+    countVariancePct: optionalPct,
+    countVarianceMinQty: optionalNumber,
     recipeLines: recipeLinesSchema.optional(),
 });
 
@@ -57,5 +72,7 @@ export const productUpdateSchema = z.object({
     unavailableChannels: z.array(z.string().min(1).max(30)).max(10).optional(),
     active: z.boolean().optional(),
     lowStockThreshold: optionalNumber,
+    countVariancePct: optionalPct,
+    countVarianceMinQty: optionalNumber,
     recipeLines: recipeLinesSchema.optional(),
 });

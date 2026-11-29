@@ -178,6 +178,15 @@ describe('per-person permission exceptions', () => {
         expect(effectivePermissions(OWNER, {}, { 'pos.use': false })).toEqual(PERMISSION_KEYS);
     });
 
+    it('lets cashiers count stock by default without managing it, and managing implies counting', () => {
+        const cashier = effectivePermissions(CASHIER, {});
+        expect(cashier).toContain('inventory.count');
+        expect(cashier).not.toContain('inventory.manage');
+        expect(cashier).not.toContain('inventory.view');
+        expect(effectivePermissions(VIEWER, {})).not.toContain('inventory.count');
+        expect(effectivePermissions(VIEWER, { VIEWER: { 'inventory.manage': true } })).toContain('inventory.count');
+    });
+
     it('stores only the difference from the role, including implied permissions', () => {
         const baseline = effectivePermissions(CASHIER, {});
         expect(memberOverridesFromGranted([...baseline, 'sales.void'], baseline)).toEqual({ 'sales.void': true });
@@ -221,6 +230,7 @@ describe('per-person permission exceptions', () => {
         const result = await storeMemberService.updateMemberPermissions('s1', 'm2', 'owner-1', [
             'pos.use',
             'expenses.manage',
+            'inventory.count',
             'sales.void',
         ]);
         expect(prismaMock.storeMember.update.mock.calls[0]?.[0]).toMatchObject({

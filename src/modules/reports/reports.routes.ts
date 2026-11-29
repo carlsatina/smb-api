@@ -20,6 +20,7 @@ import {
     getSalesSummary,
     getTopProducts,
 } from './reports.controller';
+import { getCountDiscrepancies } from '../stockCounts/stockCount.controller';
 
 export const reportsRouter = Router({ mergeParams: true });
 
@@ -34,6 +35,7 @@ reportsRouter.get('/products-sold', requirePermission('reports.view'), getProduc
 reportsRouter.get('/low-stock', requirePermission('reports.view'), getLowStock);
 reportsRouter.get('/ingredient-usage', requirePermission('reports.view'), getIngredientUsage);
 reportsRouter.get('/supply-usage', requirePermission('reports.view'), getSupplyUsage);
+reportsRouter.get('/count-discrepancies', requirePermission('reports.view', 'inventory.manage'), getCountDiscrepancies);
 reportsRouter.get('/purchase-spend', requirePermission('reports.view'), getPurchaseSpend);
 reportsRouter.get('/product-margins', requirePermission('reports.view'), getProductMargins);
 reportsRouter.get('/profit-summary', requirePermission('reports.view'), getProfitSummary);

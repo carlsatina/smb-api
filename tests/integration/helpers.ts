@@ -64,6 +64,9 @@ afterAll(async () => {
 });
 
 export const resetDb = async () => {
+    await prisma.notification.deleteMany();
+    await prisma.stockCountLine.deleteMany();
+    await prisma.stockCount.deleteMany();
     await prisma.saleItem.deleteMany();
     await prisma.saleDiscount.deleteMany();
     await prisma.discountType.deleteMany();

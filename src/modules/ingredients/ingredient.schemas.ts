@@ -14,6 +14,19 @@ const optionalNumber = z.preprocess(
     z.number().nonnegative().nullable()
 ).optional();
 
+const optionalPct = z.preprocess(
+    (value) => {
+        if (value === null || value === undefined || value === '') {
+            return null;
+        }
+        if (typeof value === 'string') {
+            return Number(value);
+        }
+        return value;
+    },
+    z.number().min(0).max(100).nullable()
+).optional();
+
 const requiredNumber = z.preprocess(
     (value) => {
         if (typeof value === 'string') {
@@ -31,6 +44,8 @@ export const ingredientCreateSchema = z.object({
     costPerUnit: requiredNumber,
     active: z.boolean().optional(),
     lowStockThreshold: optionalNumber,
+    countVariancePct: optionalPct,
+    countVarianceMinQty: optionalNumber,
     purchaseUnit: z.string().min(1).nullable().optional(),
     purchaseUnitSize: optionalNumber,
 });

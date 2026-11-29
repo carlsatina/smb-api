@@ -29,6 +29,8 @@ import { storeRouter } from './modules/stores/store.routes';
 import { supplierRouter } from './modules/suppliers/supplier.routes';
 import { mcpRouter } from './modules/mcp/mcp.routes';
 import { mcpTokenRouter } from './modules/mcpTokens/mcpToken.routes';
+import { notificationRouter } from './modules/notifications/notification.routes';
+import { stockCountRouter } from './modules/stockCounts/stockCount.routes';
 import { errorHandler } from './middlewares/errorHandler';
 
 export const createApp = () => {
@@ -105,6 +107,7 @@ export const createApp = () => {
     app.use('/api/v1/auth', authRouter);
     app.use('/api/v1/admin', adminRouter);
     app.use('/api/v1/mcp-tokens', mcpTokenRouter);
+    app.use('/api/v1/notifications', notificationRouter);
     app.use('/api/v1/stores', storeRouter);
     app.use('/api/v1/stores/:storeId/products', productRouter);
     app.use('/api/v1/stores/:storeId/ingredients', ingredientRouter);
@@ -112,6 +115,7 @@ export const createApp = () => {
     app.use('/api/v1/stores/:storeId/products/:productId/packaging', productPackagingRouter);
     app.use('/api/v1/stores/:storeId/inventory/daily-reports', dailyInventoryRouter);
     app.use('/api/v1/stores/:storeId/inventory', inventoryRouter);
+    app.use('/api/v1/stores/:storeId/stock-counts', stockCountRouter);
     app.use('/api/v1/stores/:storeId/sales', saleRouter);
     app.use('/api/v1/stores/:storeId/discount-types', discountTypeRouter);
     app.use('/api/v1/stores/:storeId/reports', reportsRouter);

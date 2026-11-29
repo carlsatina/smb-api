@@ -286,6 +286,8 @@ const findOrCreateDestinationIngredientId = async (
             purchaseUnit: source.purchaseUnit,
             purchaseUnitSize: source.purchaseUnitSize,
             lowStockThreshold: source.lowStockThreshold,
+            countVariancePct: source.countVariancePct,
+            countVarianceMinQty: source.countVarianceMinQty,
         },
         select: { id: true },
     });
@@ -321,6 +323,8 @@ const findOrCreateDestinationProductId = async (
             unit: source.unit,
             category: source.category,
             lowStockThreshold: source.lowStockThreshold,
+            countVariancePct: source.countVariancePct,
+            countVarianceMinQty: source.countVarianceMinQty,
         },
         select: { id: true },
     });

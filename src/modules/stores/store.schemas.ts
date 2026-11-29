@@ -71,6 +71,13 @@ export const updateStoreSchema = z
         cashierSalesHistoryLimit: optionalPositiveInt,
         paymentMethods: optionalPaymentMethods,
         supplyCostBasis: z.nativeEnum(SupplyCostBasis).optional(),
+        countVariancePct: z.preprocess(
+            (value) => {
+                if (value === '' || value === null) return undefined;
+                return typeof value === 'string' ? Number(value) : value;
+            },
+            z.number().min(0).max(100)
+        ).optional(),
         salesChannels: z
             .array(
                 z.object({
@@ -102,7 +109,8 @@ export const updateStoreSchema = z
             data.cashierSalesHistoryLimit !== undefined ||
             data.paymentMethods !== undefined ||
             data.salesChannels !== undefined ||
-            data.supplyCostBasis !== undefined,
+            data.supplyCostBasis !== undefined ||
+            data.countVariancePct !== undefined,
         {
             message: 'Provide at least one field to update.',
         }
