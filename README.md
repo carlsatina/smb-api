@@ -34,7 +34,7 @@ vitest run --config vitest.integration.config.ts tests/integration/auth-flow.tes
 # database
 npm run db:deploy         # apply pending migrations
 npm run db:seed           # seed the database
-npm run db:seed:admin     # seed the platform super admin (uses SUPER_ADMIN_* env vars)
+npm run platform-admin:create:dev -- --email you@example.com  # create/promote a platform admin (prod/Docker: platform-admin:create)
 npm run db:backup         # back up the database
 npm run db:restore        # restore the database
 ```
