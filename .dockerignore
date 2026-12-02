@@ -2,6 +2,10 @@ node_modules
 dist
 tests
 coverage
+uploaded-images
 .env
+.env.*
+!.env.example
+*.log
 .git
 .gitignore
