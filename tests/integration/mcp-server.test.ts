@@ -79,27 +79,57 @@ describe('MCP server', () => {
         expect(row.revokedAt).not.toBeNull();
     });
 
-    it('only covers stores the user owns, and only lists their own tokens', async () => {
-        const { store, issue } = await setup();
+    it('lets owners and admins connect a store, but not other roles, and keeps tokens private to each person', async () => {
+        const { store, agent, issue } = await setup();
 
-        // An admin of the store can't issue a token for it.
+        // An admin of the store can issue a token for it, and use it.
         const { user: admin, password } = await createUser();
         await prisma.storeMember.create({ data: { storeId: store.id, userId: admin.id, role: Role.ADMIN } });
         const adminAgent = await createTestApp();
         const adminToken = await login(adminAgent, admin.email, password);
         const asAdmin = (req: any) => req.set('Authorization', `Bearer ${adminToken}`);
-        const refused = await asAdmin(
-            adminAgent.post('/api/v1/mcp-tokens').send({ name: 'x', access: 'READ_WRITE', storeIds: [store.id], password })
+        const created = await asAdmin(
+            adminAgent.post('/api/v1/mcp-tokens').send({ name: 'Admin laptop', access: 'READ_WRITE', storeIds: [store.id], password })
         );
-        expect(refused.status).toBe(403);
+        expect(created.status).toBe(201);
+        const adminSecret = created.body.secret as string;
+        expect((await callTool(agent, adminSecret, 'list_products')).isError).toBe(false);
+        const made = await callTool(agent, adminSecret, 'create_ingredient', { name: 'Ice', unit: 'g', costPerUnit: 0.01 });
+        expect(made.isError).toBe(false);
 
-        // Nor can it see or revoke the owner's tokens.
-        const { token } = await issue('READ_ONLY');
-        expect((await asAdmin(adminAgent.get('/api/v1/mcp-tokens'))).body.tokens).toEqual([]);
-        expect((await asAdmin(adminAgent.delete(`/api/v1/mcp-tokens/${token.id}`))).status).toBe(404);
+        // Other roles can't.
+        for (const role of [Role.INVENTORY_MANAGER, Role.CASHIER, Role.VIEWER]) {
+            const { user, password: pw } = await createUser();
+            await prisma.storeMember.create({ data: { storeId: store.id, userId: user.id, role } });
+            const a = await createTestApp();
+            const t = await login(a, user.email, pw);
+            const refused = await a
+                .post('/api/v1/mcp-tokens')
+                .set('Authorization', `Bearer ${t}`)
+                .send({ name: 'x', access: 'READ_ONLY', storeIds: [store.id], password: pw });
+            expect(refused.status).toBe(403);
+        }
+
+        // Owner and admin each see only their own tokens and can't revoke the other's.
+        const { token: ownerToken } = await issue('READ_ONLY');
+        const adminList = (await asAdmin(adminAgent.get('/api/v1/mcp-tokens'))).body.tokens;
+        expect(adminList.map((t: any) => t.name)).toEqual(['Admin laptop']);
+        expect((await asAdmin(adminAgent.delete(`/api/v1/mcp-tokens/${ownerToken.id}`))).status).toBe(404);
 
         const empty = await asAdmin(adminAgent.post('/api/v1/mcp-tokens').send({ name: 'x', storeIds: [], password }));
         expect(empty.status).toBe(400);
+
+        // If the owner takes catalog access away from the Admin role, catalog reads stop.
+        await prisma.store.update({ where: { id: store.id }, data: { rolePermissions: { ADMIN: { 'inventory.view': false, 'inventory.manage': false } } } });
+        const hidden = await callTool(agent, adminSecret, 'list_products');
+        expect(hidden.isError).toBe(true);
+        expect(hidden.text).toMatch(/permission/i);
+        expect((await callTool(agent, adminSecret, 'get_store_settings')).isError).toBe(false);
+        await prisma.store.update({ where: { id: store.id }, data: { rolePermissions: {} } });
+
+        // Moving the admin to another role cuts the token off at once.
+        await prisma.storeMember.updateMany({ where: { storeId: store.id, userId: admin.id }, data: { role: Role.CASHIER } });
+        expect((await mcp(agent, adminSecret, 'tools/list')).status).toBe(401);
     });
 
     it('read-only tokens see only read tools and never sales or secrets', async () => {
@@ -171,8 +201,8 @@ describe('MCP server', () => {
         expect(await prisma.ingredient.count({ where: { storeId: store.id } })).toBe(0);
         expect(await prisma.auditLog.count({ where: { storeId: second.id, action: 'MCP_INGREDIENT_CREATED' } })).toBe(1);
 
-        // Losing ownership of one store drops just that store from the token.
-        await prisma.storeMember.updateMany({ where: { storeId: store.id, userId: owner.id }, data: { role: Role.ADMIN } });
+        // Dropping below admin in one store removes just that store from the token.
+        await prisma.storeMember.updateMany({ where: { storeId: store.id, userId: owner.id }, data: { role: Role.INVENTORY_MANAGER } });
         const remaining = await callTool(agent, secret, 'list_stores');
         expect(remaining.data.stores.map((s: { name: string }) => s.name)).toEqual(['Makati Branch']);
         // ...and with one store left, storeId becomes optional again.
@@ -287,7 +317,10 @@ describe('MCP server', () => {
         expect(blocked.text).toMatch(/read-only|payment|suspend/i);
 
         await prisma.user.update({ where: { id: owner.id }, data: { billingSuspendedAt: null } });
+        // Still works as an admin; any other role drops the store.
         await prisma.storeMember.updateMany({ where: { storeId: store.id, userId: owner.id }, data: { role: Role.ADMIN } });
+        expect((await mcp(agent, secret, 'tools/list')).status).toBe(200);
+        await prisma.storeMember.updateMany({ where: { storeId: store.id, userId: owner.id }, data: { role: Role.INVENTORY_MANAGER } });
         expect((await mcp(agent, secret, 'tools/list')).status).toBe(401);
     });
 

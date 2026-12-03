@@ -4,7 +4,7 @@ import { BILLING_SUSPENDED_MESSAGE } from '../../shared/billingStatus';
 import { PermissionKey } from '../../shared/permissions';
 import { evaluateMembership } from '../../middlewares/requireStoreRole';
 import { mcpTokenRepository } from '../mcpTokens/mcpToken.repository';
-import { hashMcpToken, MCP_TOKEN_PREFIX } from '../mcpTokens/mcpToken.service';
+import { hashMcpToken, MCP_ROLES, MCP_TOKEN_PREFIX } from '../mcpTokens/mcpToken.service';
 
 export type McpStore = {
     id: string;
@@ -45,7 +45,8 @@ export const resolveMcpToken = async (authorization: string | undefined): Promis
 
     // One query for all the token's stores, evaluated with the same rules as
     // every app route. Stores the user no longer owns (or is suspended from)
-    // drop off; the token works as long as one remains.
+    // drop off, as do stores where they're no longer owner or admin; the token
+    // works as long as one remains.
     const memberships = await mcpTokenRepository.membershipsFor(
         token.userId,
         token.stores.map(({ store }) => store.id)
@@ -54,7 +55,7 @@ export const resolveMcpToken = async (authorization: string | undefined): Promis
     const stores: McpStore[] = [];
     for (const { store } of token.stores) {
         const access = accessByStore.get(store.id);
-        if (!access || access.memberSuspended || access.role !== Role.OWNER) continue;
+        if (!access || access.memberSuspended || !MCP_ROLES.includes(access.role as Role)) continue;
         stores.push({ ...store, billingSuspended: access.billingSuspended, permissions: access.permissions });
     }
     if (stores.length === 0) {
@@ -80,6 +81,19 @@ export const resolveStore = (context: McpContext, storeId: string | undefined): 
     const store = context.stores.find((s) => s.id === storeId);
     if (!store) {
         throw new AppError('FORBIDDEN', 'This token does not have access to that store. Use list_stores to see which it covers.', 403);
+    }
+    return store;
+};
+
+/**
+ * Resolves the store for a catalog read (ingredients, products, recipes). Owners
+ * always pass; an admin needs inventory.view, which the owner can switch off for
+ * the Admin role, the same check the app's catalog pages use.
+ */
+export const resolveCatalogStore = (context: McpContext, storeId: string | undefined): McpStore => {
+    const store = resolveStore(context, storeId);
+    if (!store.permissions.includes('inventory.view')) {
+        throw new AppError('FORBIDDEN', "Your role doesn't have permission to view the catalog.", 403);
     }
     return store;
 };

@@ -53,13 +53,13 @@ export const mcpTokenRepository = {
     getPasswordHash: async (userId: string) =>
         (await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } }))?.passwordHash ?? null,
 
-    /** Store ids, out of the requested ones, that the user currently owns. */
-    findOwnedStoreIds: async (userId: string, storeIds: string[]) => {
+    /** Store ids, out of the requested ones, where the user currently holds one of the roles. */
+    findConnectableStoreIds: async (userId: string, storeIds: string[], roles: Role[]) => {
         const owned = await prisma.storeMember.findMany({
             where: {
                 userId,
                 storeId: { in: storeIds },
-                role: Role.OWNER,
+                role: { in: roles },
                 deletedAt: null,
                 suspendedAt: null,
                 store: { deletedAt: null },

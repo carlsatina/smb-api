@@ -13,7 +13,7 @@ import { recipeService } from '../recipes/recipe.service';
 import { recipeLinesUpdateSchema } from '../recipes/recipe.schemas';
 import { expenseService } from '../expenses/expense.service';
 import { expenseCreateSchema, expenseUpdateSchema, listExpensesQuerySchema } from '../expenses/expense.schemas';
-import { assertCanWrite, McpContext, resolveStore } from './mcp.auth';
+import { assertCanWrite, McpContext, resolveCatalogStore, resolveStore } from './mcp.auth';
 import { mcpRepository } from './mcp.repository';
 
 // Sales, payments, team members and secrets (AI key, billing) are deliberately
@@ -251,7 +251,7 @@ export const registerMcpTools = (server: McpServer, context: McpContext) => {
             annotations: { readOnlyHint: true },
         },
         safe('list_ingredients', async ({ storeId: requested, search, category, includeInactive = true }) => {
-            const { id: storeId } = resolveStore(context, requested);
+            const { id: storeId } = resolveCatalogStore(context, requested);
             const rows = (await ingredientService.list(storeId))
                 .filter((i) => (includeInactive || i.active) && (!category || i.category === category))
                 .filter((i) => matches(search, i.name, i.unit));
@@ -268,7 +268,7 @@ export const registerMcpTools = (server: McpServer, context: McpContext) => {
             annotations: { readOnlyHint: true },
         },
         safe('get_ingredient', async ({ storeId: requested, ingredientId }) => {
-            const { id: storeId } = resolveStore(context, requested);
+            const { id: storeId } = resolveCatalogStore(context, requested);
             return json(ingredientOut(await ingredientService.get(storeId, ingredientId)));
         })
     );
@@ -288,7 +288,7 @@ export const registerMcpTools = (server: McpServer, context: McpContext) => {
             annotations: { readOnlyHint: true },
         },
         safe('list_products', async ({ storeId: requested, search, type, category, includeInactive = true }) => {
-            const { id: storeId } = resolveStore(context, requested);
+            const { id: storeId } = resolveCatalogStore(context, requested);
             const rows = (await productService.list(storeId))
                 .filter((p) => (includeInactive || p.active) && (!type || p.type === type))
                 .filter((p) => !category || p.category?.toLowerCase() === category.toLowerCase())
@@ -306,7 +306,7 @@ export const registerMcpTools = (server: McpServer, context: McpContext) => {
             annotations: { readOnlyHint: true },
         },
         safe('get_product', async ({ storeId: requested, productId }) => {
-            const { id: storeId } = resolveStore(context, requested);
+            const { id: storeId } = resolveCatalogStore(context, requested);
             const product = await productService.get(storeId, productId);
             const recipe = product.type === 'RECIPE' ? recipeOut(await recipeService.listLines(storeId, productId)) : null;
             return json({ ...productOut(product), recipe });

@@ -1,11 +1,15 @@
 import bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'crypto';
-import { McpTokenAccess } from '@prisma/client';
+import { McpTokenAccess, Role } from '@prisma/client';
 import { AppError } from '../../shared/errors';
 import { mcpTokenRepository, TokenRow } from './mcpToken.repository';
 
 // Recognisable prefix so leaked tokens are easy to spot in logs and secret scanners.
 export const MCP_TOKEN_PREFIX = 'smbpos_mcp_';
+
+// Store roles that can connect a store to an AI app. A token keeps a store only
+// while its creator still holds one of these roles there (checked per request).
+export const MCP_ROLES: Role[] = [Role.OWNER, Role.ADMIN];
 const MAX_ACTIVE_TOKENS_PER_USER = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -39,11 +43,11 @@ export const mcpTokenService = {
             throw new AppError('INVALID_PASSWORD', 'Incorrect password.', 403);
         }
 
-        // Tokens can only cover stores the user currently owns.
+        // Tokens can only cover stores the user currently owns or administers.
         const storeIds = [...new Set(input.storeIds)];
-        const owned = await mcpTokenRepository.findOwnedStoreIds(userId, storeIds);
-        if (owned.length !== storeIds.length) {
-            throw new AppError('FORBIDDEN', 'You can only connect stores you own.', 403);
+        const allowed = await mcpTokenRepository.findConnectableStoreIds(userId, storeIds, MCP_ROLES);
+        if (allowed.length !== storeIds.length) {
+            throw new AppError('FORBIDDEN', 'You can only connect stores where you are the owner or an admin.', 403);
         }
 
         const secret = `${MCP_TOKEN_PREFIX}${randomBytes(32).toString('base64url')}`;
