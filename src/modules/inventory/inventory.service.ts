@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { IngredientCategory, ItemType, MovementType, Prisma, ProductType, StoreType } from '@prisma/client';
 import prisma from '../../../lib/prisma';
 import { AppError } from '../../shared/errors';
+import { appMetrics } from '../../shared/appMetrics';
 import { AuthRequest } from '../../middlewares/auth';
 import { loadStoreMembership } from '../../middlewares/requireStoreRole';
 import { parseImportDate } from '../../shared/datetime';
@@ -514,6 +515,7 @@ export const inventoryService = {
 
             return createdMovement;
         });
+        appMetrics.stockAdjusted({ source: 'manual', itemType: data.itemType, qtyDelta: resolvedDelta });
 
         return buildMovementResponse(storeId, [movement]).then((items) => items[0]);
     },

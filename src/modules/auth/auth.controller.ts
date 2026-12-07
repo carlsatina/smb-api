@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import prisma from '../../../lib/prisma';
 import { AuthRequest } from '../../middlewares/auth';
+import { appMetrics } from '../../shared/appMetrics';
 import { asyncHandler } from '../../shared/asyncHandler';
 import { authService } from './auth.service';
 import {
@@ -43,7 +44,14 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
 
 export const login = asyncHandler(async (req: Request, res: Response) => {
     const payload = loginSchema.parse(req.body);
-    const result = await authService.login(payload.email, payload.password);
+    let result;
+    try {
+        result = await authService.login(payload.email, payload.password);
+    } catch (error) {
+        appMetrics.login('app', error);
+        throw error;
+    }
+    appMetrics.login('app');
     setRefreshTokenCookie(res, result.refreshToken);
     const csrfToken = generateCsrfToken();
     setCsrfTokenCookie(res, csrfToken);
@@ -56,7 +64,14 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
 
 export const adminLogin = asyncHandler(async (req: Request, res: Response) => {
     const payload = loginSchema.parse(req.body);
-    const result = await authService.adminLogin(payload.email, payload.password);
+    let result;
+    try {
+        result = await authService.adminLogin(payload.email, payload.password);
+    } catch (error) {
+        appMetrics.login('admin', error);
+        throw error;
+    }
+    appMetrics.login('admin');
     setAdminRefreshTokenCookie(res, result.refreshToken);
     const csrfToken = generateCsrfToken();
     setAdminCsrfTokenCookie(res, csrfToken);

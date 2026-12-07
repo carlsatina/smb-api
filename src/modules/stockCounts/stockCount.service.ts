@@ -10,6 +10,7 @@ import {
 } from '@prisma/client';
 import prisma from '../../../lib/prisma';
 import { AppError } from '../../shared/errors';
+import { appMetrics } from '../../shared/appMetrics';
 import { toZonedDateString, zonedStartOfDay } from '../../shared/datetime';
 import {
     effectivePermissions,
@@ -642,7 +643,7 @@ export const stockCountService = {
         if (variance === 0) throw new AppError('NO_CHANGE', 'This count matches system stock.', 400);
 
         const date = fromDbDate(line.count.date);
-        return prisma.$transaction(async (tx) => {
+        const result = await prisma.$transaction(async (tx) => {
             // Claim the line first: a double click or two managers at once must not post twice.
             const claimed = await tx.stockCountLine.updateMany({
                 where: { id: line.id, status: StockCountLineStatus.OPEN },
@@ -736,6 +737,11 @@ export const stockCountService = {
             }
             return { lineId: line.id, movementId: movement.id, qtyDelta: variance };
         });
+        // Supplies counted lower are usage (normal consumption), not a stock correction.
+        if (!(line.count.category === StockCountCategory.SUPPLY && variance < 0)) {
+            appMetrics.stockAdjusted({ source: 'stock_count', itemType: line.itemType, qtyDelta: variance });
+        }
+        return result;
     },
 
     /** Marks a count line as a miscount: stock stays, and later counts compare against the count before it. */

@@ -3,6 +3,7 @@ import { Role } from '@prisma/client';
 import { AuthRequest } from '../../middlewares/auth';
 import { asyncHandler } from '../../shared/asyncHandler';
 import { AppError } from '../../shared/errors';
+import { appMetrics } from '../../shared/appMetrics';
 import { saleBulkDeleteSchema, saleDeleteSchema, saleExportQuerySchema, saleFinalizeSchema, saleListQuerySchema, saleUpdateSchema } from './sale.schemas';
 import { saleService } from './sale.service';
 import { hasPermission } from '../../middlewares/requirePermission';
@@ -53,11 +54,17 @@ export const finalizeSale = asyncHandler(async (req: AuthRequest, res: Response)
         throw new AppError('UNAUTHORIZED', 'Missing store or user context', 401);
     }
 
-    const payload = saleFinalizeSchema.parse(req.body);
-    if (payload.customDate && req.storeRole !== Role.OWNER && !req.user?.isSuperAdmin) {
-        throw new AppError('FORBIDDEN', 'Only store owners can customize the sale date.', 403);
+    let sale;
+    try {
+        const payload = saleFinalizeSchema.parse(req.body);
+        if (payload.customDate && req.storeRole !== Role.OWNER && !req.user?.isSuperAdmin) {
+            throw new AppError('FORBIDDEN', 'Only store owners can customize the sale date.', 403);
+        }
+        sale = await saleService.finalize(storeId, userId, payload, detailOptions(req));
+    } catch (error) {
+        appMetrics.saleFinalizeFailed(error);
+        throw error;
     }
-    const sale = await saleService.finalize(storeId, userId, payload, detailOptions(req));
     res.status(201).json({ sale });
 });
 

@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { env } from '../config/env';
+import { appMetrics, type EmailKind } from './appMetrics';
 
 let cachedTransport: nodemailer.Transporter | null = null;
 
@@ -243,7 +244,7 @@ const buildBillingMessage = (payload: BillingEmailPayload) => {
 
 const sendViaResend = async (to: string, message: { subject: string; text: string; html: string }) => {
     if (!env.resendApiKey || !env.resendFrom) {
-        return { sent: false };
+        return { sent: false, attempted: false };
     }
 
     const response = await fetch('https://api.resend.com/emails', {
@@ -262,9 +263,52 @@ const sendViaResend = async (to: string, message: { subject: string; text: strin
     });
 
     if (!response.ok) {
+        return { sent: false, attempted: true };
+    }
+
+    return { sent: true, attempted: true };
+};
+
+type EmailMessage = { subject: string; text: string; html: string };
+
+// Resend first, SMTP as the fallback; every outcome is counted (email.send).
+const deliver = async (kind: EmailKind, to: string, message: EmailMessage) => {
+    let resendResult;
+    try {
+        resendResult = await sendViaResend(to, message);
+    } catch (error) {
+        appMetrics.email(kind, 'resend', 'failed');
+        throw error;
+    }
+    if (resendResult.sent) {
+        appMetrics.email(kind, 'resend', 'sent');
+        return { sent: true };
+    }
+    if (resendResult.attempted) {
+        appMetrics.email(kind, 'resend', 'failed');
+    }
+
+    const transport = getTransport();
+    if (!transport || !env.smtpFrom) {
+        if (!resendResult.attempted) {
+            appMetrics.email(kind, 'none', 'not_configured');
+        }
         return { sent: false };
     }
 
+    try {
+        await transport.sendMail({
+            from: env.smtpFrom,
+            to,
+            subject: message.subject,
+            text: message.text,
+            html: message.html,
+        });
+    } catch (error) {
+        appMetrics.email(kind, 'smtp', 'failed');
+        throw error;
+    }
+    appMetrics.email(kind, 'smtp', 'sent');
     return { sent: true };
 };
 
@@ -276,26 +320,7 @@ export const sendInviteEmail = async (payload: {
     inviteLink: string;
     expiresAt: Date;
 }) => {
-    const message = buildInviteMessage(payload);
-    const resendResult = await sendViaResend(payload.to, message);
-    if (resendResult.sent) {
-        return resendResult;
-    }
-
-    const transport = getTransport();
-    if (!transport || !env.smtpFrom) {
-        return { sent: false };
-    }
-
-    await transport.sendMail({
-        from: env.smtpFrom,
-        to: payload.to,
-        subject: message.subject,
-        text: message.text,
-        html: message.html,
-    });
-
-    return { sent: true };
+    return deliver('invite', payload.to, buildInviteMessage(payload));
 };
 
 export const sendPasswordResetEmail = async (payload: {
@@ -303,49 +328,11 @@ export const sendPasswordResetEmail = async (payload: {
     resetLink: string;
     expiresAt: Date;
 }) => {
-    const message = buildPasswordResetMessage(payload);
-    const resendResult = await sendViaResend(payload.to, message);
-    if (resendResult.sent) {
-        return resendResult;
-    }
-
-    const transport = getTransport();
-    if (!transport || !env.smtpFrom) {
-        return { sent: false };
-    }
-
-    await transport.sendMail({
-        from: env.smtpFrom,
-        to: payload.to,
-        subject: message.subject,
-        text: message.text,
-        html: message.html,
-    });
-
-    return { sent: true };
+    return deliver('password_reset', payload.to, buildPasswordResetMessage(payload));
 };
 
 export const sendBillingEmail = async (payload: BillingEmailPayload & { to: string }) => {
-    const message = buildBillingMessage(payload);
-    const resendResult = await sendViaResend(payload.to, message);
-    if (resendResult.sent) {
-        return resendResult;
-    }
-
-    const transport = getTransport();
-    if (!transport || !env.smtpFrom) {
-        return { sent: false };
-    }
-
-    await transport.sendMail({
-        from: env.smtpFrom,
-        to: payload.to,
-        subject: message.subject,
-        text: message.text,
-        html: message.html,
-    });
-
-    return { sent: true };
+    return deliver('billing', payload.to, buildBillingMessage(payload));
 };
 
 export const sendVerificationEmail = async (payload: {
@@ -353,24 +340,5 @@ export const sendVerificationEmail = async (payload: {
     verifyLink: string;
     expiresAt?: Date;
 }) => {
-    const message = buildVerifyEmailMessage(payload);
-    const resendResult = await sendViaResend(payload.to, message);
-    if (resendResult.sent) {
-        return resendResult;
-    }
-
-    const transport = getTransport();
-    if (!transport || !env.smtpFrom) {
-        return { sent: false };
-    }
-
-    await transport.sendMail({
-        from: env.smtpFrom,
-        to: payload.to,
-        subject: message.subject,
-        text: message.text,
-        html: message.html,
-    });
-
-    return { sent: true };
+    return deliver('verification', payload.to, buildVerifyEmailMessage(payload));
 };

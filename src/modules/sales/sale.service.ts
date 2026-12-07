@@ -10,6 +10,7 @@ import {
 } from '@prisma/client';
 import prisma from '../../../lib/prisma';
 import { AppError } from '../../shared/errors';
+import { appMetrics } from '../../shared/appMetrics';
 import { parseImportDate } from '../../shared/datetime';
 import { saleRepository, type SaleFilters } from './sale.repository';
 import { computeChannelPrice, parseChannelPrices, parseSalesChannels } from '../../shared/salesChannels';
@@ -988,6 +989,7 @@ export const saleService = {
 
             return created;
         });
+        appMetrics.saleCompleted(sale);
 
         const finalized = await saleRepository.getById(storeId, sale.id);
         if (!finalized) {
@@ -1700,6 +1702,7 @@ export const saleService = {
                 });
             }
         });
+        appMetrics.saleVoided(sale);
 
         const updated = await saleRepository.getById(storeId, saleId);
         if (!updated) {
