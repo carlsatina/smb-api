@@ -1,3 +1,5 @@
+import { forwardLog } from './errorReporting';
+
 type LogLevel = 'info' | 'warn' | 'error';
 
 type LogMeta = Record<string, unknown>;
@@ -23,7 +25,11 @@ const resolveThreshold = (): number => {
 
 const threshold = resolveThreshold();
 
+const MOOONI_SEVERITY = { info: 'INFO', warn: 'WARN', error: 'ERROR' } as const;
+
 const writeLog = (level: LogLevel, message: string, meta: LogMeta = {}) => {
+    // Moooni has its own threshold (MOOONI_LOG_LEVEL), independent of stdout's.
+    forwardLog(MOOONI_SEVERITY[level], message, meta);
     if (LEVEL_PRIORITY[level] < threshold) {
         return;
     }

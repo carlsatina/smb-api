@@ -94,5 +94,5 @@ See `.env.example` for the full list. Essentials:
 | `CORS_ORIGINS` | Comma-separated allowed origins. |
 
 Additional groups in `.env.example` cover token/cookie settings, email (Resend or
-SMTP), error reporting (Sentry/GlitchTip), the platform super admin seed, and
+SMTP), monitoring (Moooni), the platform super admin seed, and
 data-retention options.

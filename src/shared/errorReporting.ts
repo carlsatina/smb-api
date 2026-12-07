@@ -1,6 +1,11 @@
-import * as Sentry from '@sentry/node';
+import type { RequestHandler } from 'express';
+import Monitor from '@moooni/node';
 import { env } from '../config/env';
-import { logger } from './logger';
+
+// Moooni (https://carlsatina.github.io/moooni/docs/) receives errors, warn/error
+// logs, process metrics and optional request traces. Everything here is a no-op
+// unless MOOONI_ENDPOINT and MOOONI_KEY are set. Uptime of /health is checked by
+// a Moooni uptime monitor, so the API does not push health check-ins itself.
 
 type ErrorContext = {
     requestId?: string;
@@ -10,96 +15,64 @@ type ErrorContext = {
     storeId?: string | null;
 };
 
+type LogSeverity = 'INFO' | 'WARN' | 'ERROR';
+
 let initialized = false;
 
-const normalizeError = (error: unknown) => {
-    if (error instanceof Error) {
-        return error;
-    }
-    return new Error(typeof error === 'string' ? error : 'Unknown error');
-};
+export const isErrorReportingEnabled = () => initialized;
 
 export const initErrorReporting = () => {
     if (initialized) {
         return;
     }
-    const dsn = env.errorReportingDsn;
-    if (!dsn) {
+    const { endpoint, apiKey } = env.moooni;
+    if (!endpoint || !apiKey) {
         return;
     }
 
-    Sentry.init({
-        dsn,
+    const client = Monitor.init({
+        endpoint,
+        apiKey,
+        service: env.moooni.service,
         environment: env.nodeEnv,
         release: env.release,
-        tracesSampleRate: Number.isFinite(env.errorReportingTracesSampleRate)
-            ? env.errorReportingTracesSampleRate
-            : 0,
+        minLogSeverity: env.moooni.minLogSeverity,
+        tracesSampleRate: Number.isFinite(env.moooni.tracesSampleRate) ? env.moooni.tracesSampleRate : 0,
     });
+    initialized = client !== null;
+};
 
-    process.on('unhandledRejection', (reason) => {
-        const error = normalizeError(reason);
-        logger.error('unhandled_rejection', { message: error.message });
-        Sentry.captureException(error);
-    });
-
-    process.on('uncaughtException', (error) => {
-        logger.error('uncaught_exception', { message: error.message });
-        Sentry.captureException(error);
-    });
-
-    initialized = true;
+// Opens a Moooni request scope (request id, trace id, breadcrumbs, optional
+// transaction). Must run after the requestId middleware so both share one id.
+export const errorReportingRequestHandler = (): RequestHandler => {
+    if (!initialized) {
+        return (_req, _res, next) => next();
+    }
+    return Monitor.expressRequestHandler() as unknown as RequestHandler;
 };
 
 export const captureException = (error: unknown, context?: ErrorContext) => {
     if (!initialized) {
         return;
     }
-    const normalized = normalizeError(error);
-    Sentry.withScope((scope) => {
-        if (context?.requestId) {
-            scope.setTag('request_id', context.requestId);
-        }
-        if (context?.method) {
-            scope.setTag('http.method', context.method);
-        }
-        if (context?.path) {
-            scope.setTag('http.path', context.path);
-        }
-        if (context?.userId) {
-            scope.setUser({ id: context.userId });
-        }
-        if (context?.storeId) {
-            scope.setTag('store_id', context.storeId);
-        }
-        Sentry.captureException(normalized);
-    });
+    if (context?.userId) {
+        Monitor.setUser(context.userId);
+    }
+    const tags: Record<string, unknown> = {};
+    if (context?.storeId) {
+        tags.store_id = context.storeId;
+    }
+    if (context?.path) {
+        tags['http.path'] = context.path;
+    }
+    Monitor.captureException(error, { tags, handled: false });
 };
 
-export const captureHealthCheck = (status: 'ok' | 'error', durationMs: number) => {
+export const forwardLog = (severity: LogSeverity, message: string, meta: Record<string, unknown>) => {
     if (!initialized) {
         return;
     }
-    const slug = env.errorReportingHealthcheckSlug;
-    if (!slug) {
-        return;
-    }
-    const durationSeconds = Math.max(0, durationMs / 1000);
-    const monitorConfig = env.errorReportingHealthcheckSchedule
-        ? {
-              schedule: { type: 'crontab' as const, value: env.errorReportingHealthcheckSchedule },
-              checkinMargin: env.errorReportingHealthcheckCheckinMargin,
-              maxRuntime: env.errorReportingHealthcheckMaxRuntime,
-              timezone: env.errorReportingHealthcheckTimezone,
-          }
-        : undefined;
-
-    Sentry.captureCheckIn(
-        {
-            monitorSlug: slug,
-            status,
-            duration: durationSeconds,
-        },
-        monitorConfig
-    );
+    Monitor.log(severity, message, meta);
 };
+
+export const flushErrorReporting = (timeoutMs = 2000) => (initialized ? Monitor.flush(timeoutMs) : Promise.resolve(true));

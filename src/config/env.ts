@@ -33,6 +33,14 @@ const normalizeSameSite = (value: string) => {
     return 'lax';
 };
 
+// Lowest app log level also sent to Moooni ('info' includes every request_completed line).
+const normalizeMoooniSeverity = (value: string): 'INFO' | 'WARN' | 'ERROR' => {
+    const normalized = value.toLowerCase();
+    if (normalized === 'info') return 'INFO';
+    if (normalized === 'error') return 'ERROR';
+    return 'WARN';
+};
+
 const appBaseUrl = getEnv('APP_BASE_URL', 'http://localhost:5173') as string;
 
 export const env = {
@@ -82,14 +90,14 @@ export const env = {
     csrfCookieSecure: getEnv('CSRF_COOKIE_SECURE', 'false') === 'true',
     csrfCookieDomain: getEnv('CSRF_COOKIE_DOMAIN'),
     csrfCookiePath: getEnv('CSRF_COOKIE_PATH', '/') as string,
-    errorReportingDsn: getEnv('SENTRY_DSN') ?? getEnv('GLITCHTIP_DSN'),
-    errorReportingTracesSampleRate: Number(getEnv('ERROR_REPORTING_TRACES_SAMPLE_RATE', '0')),
     release: getEnv('APP_RELEASE'),
-    errorReportingHealthcheckSlug: getEnv('ERROR_REPORTING_HEALTHCHECK_SLUG'),
-    errorReportingHealthcheckSchedule: getEnv('ERROR_REPORTING_HEALTHCHECK_SCHEDULE'),
-    errorReportingHealthcheckCheckinMargin: Number(getEnv('ERROR_REPORTING_HEALTHCHECK_MARGIN', '5')),
-    errorReportingHealthcheckMaxRuntime: Number(getEnv('ERROR_REPORTING_HEALTHCHECK_MAX_RUNTIME', '60')),
-    errorReportingHealthcheckTimezone: getEnv('ERROR_REPORTING_HEALTHCHECK_TIMEZONE', 'UTC') as string,
+    moooni: {
+        endpoint: getEnv('MOOONI_ENDPOINT'),
+        apiKey: getEnv('MOOONI_KEY'),
+        service: getEnv('MOOONI_SERVICE', 'smb-pos-api') as string,
+        minLogSeverity: normalizeMoooniSeverity(getEnv('MOOONI_LOG_LEVEL', 'warn') as string),
+        tracesSampleRate: Number(getEnv('MOOONI_TRACES_SAMPLE_RATE', '0')),
+    },
 };
 
 const validateEnv = () => {

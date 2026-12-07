@@ -5,7 +5,7 @@ import prisma from '../lib/prisma';
 import { requestId } from './middlewares/requestId';
 import { requestLogger } from './middlewares/requestLogger';
 import { securityHeaders } from './middlewares/securityHeaders';
-import { captureHealthCheck } from './shared/errorReporting';
+import { errorReportingRequestHandler } from './shared/errorReporting';
 import { aiRouter } from './modules/ai/ai.routes';
 import { auditLogRouter } from './modules/auditLogs/auditLog.routes';
 import { dailySalesRouter } from './modules/dailySales/dailySales.routes';
@@ -58,18 +58,17 @@ export const createApp = () => {
         })
     );
     app.use(requestId);
+    app.use(errorReportingRequestHandler());
     app.use(requestLogger);
     app.use(express.json({ limit: '1mb' }));
 
     app.get('/health', async (req, res) => {
-        const start = Date.now();
         let dbHealthy = true;
         try {
             await prisma.$queryRaw`SELECT 1`;
         } catch (error) {
             dbHealthy = false;
         }
-        captureHealthCheck(dbHealthy ? 'ok' : 'error', Date.now() - start);
         res.status(dbHealthy ? 200 : 503).json({
             status: dbHealthy ? 'ok' : 'degraded',
             db: dbHealthy ? 'ok' : 'error',

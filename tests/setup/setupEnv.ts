@@ -22,7 +22,7 @@ process.env.REFRESH_TOKEN_SECRET = process.env.REFRESH_TOKEN_SECRET || 'test_ref
 process.env.REFRESH_TOKEN_COOKIE_SECURE = 'false';
 process.env.CSRF_COOKIE_SECURE = 'false';
 process.env.CORS_ORIGINS = process.env.CORS_ORIGINS || '';
-process.env.ERROR_REPORTING_TRACES_SAMPLE_RATE = '0';
+process.env.MOOONI_TRACES_SAMPLE_RATE = '0';
 
 afterAll(async () => {
     const prisma = (await import('../../lib/prisma')).default;
