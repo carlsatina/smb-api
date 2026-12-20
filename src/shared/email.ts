@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 import { env } from '../config/env';
 import { appMetrics, type EmailKind } from './appMetrics';
 
-let cachedTransport: nodemailer.Transporter | null = null;
+let cachedTransport: ReturnType<typeof nodemailer.createTransport> | null = null;
 
 const BRAND_NAME = 'SmB-PoS';
 const BRAND_SUBTITLE = 'Sales & Inventory';
